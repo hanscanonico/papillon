@@ -23,7 +23,9 @@ function skill(lang) {
   const L = [['model', RED, ''], ['same', BLUE, '12 7'], ['usual', NAVY, '3 7']].map(([k, c, d]) => ({ k, c, d }));
   return `<figure class="chart"><p class="scale">${T.y}</p><ul class="lines-key">${L.map(o => `<li><svg viewBox="0 0 44 8" aria-hidden="true"><path d="M2 4H42" stroke="${o.c}" stroke-width="4" stroke-dasharray="${o.d}"/></svg>${T[o.k]}</li>`).join('')}</ul><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.cap.replace(/<[^>]+>/g, '')}">${[0, 50, 100, 150, 200].filter(v => v < top).map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#d5dbe4"/><text x="${l - 8}" y="${(Y(v) + 5).toFixed(1)}" text-anchor="end">${v}${v === 0 ? '' : ' ' + T.m}</text>`).join('')}${L.map(o => `<path d="${path(o.k)}" fill="none" stroke="${o.c}" stroke-width="3" stroke-dasharray="${o.d}" stroke-linejoin="round"/>`).join('')}${K.map((_, i) => (i + 1) % 2 ? '' : `<text x="${X(i + 1).toFixed(0)}" y="${H - b + 24}" text-anchor="middle">${i + 1}</text>`).join('')}<text x="${(l + W - r) / 2}" y="${H - 3}" text-anchor="middle">${T.x}</text></svg><figcaption>${T.cap}</figcaption></figure>`;
 }
-export const story = (lang, n) => lang === 'fr' ? `
+/** French puts a space before « ? ! : ; » : one that never lets the sign start a line. */
+export const story = (lang, n) => lang === 'fr' ? told(lang, n).replace(/ ([?!:;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : told(lang, n);
+const told = (lang, n) => lang === 'fr' ? `
 <section class="part" id="how"><h2>Ce que vous voyez</h2><div>
 <p>Deux mondes imprimés l’un sur l’autre. En bleu, celui où aucun papillon n’a bougé. En rouge, celui où un papillon a battu des ailes, une seule fois, à minuit. Là où les deux mondes ont le même temps, les deux encres se superposent et font du bleu nuit. Là où ils diffèrent, elles se séparent.</p>
 <p>Les lignes joignent les points où la pression est la même : plus elles sont serrées, plus le vent est fort. Les points sont de la pluie, les étoiles de la neige. La poussière rouge marque tout ce que le battement d’ailes a déjà touché, même d’un dix-millième de degré.</p>
