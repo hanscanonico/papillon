@@ -2,7 +2,7 @@
 const BLUE = '#0068b7', RED = '#ff524a', NAVY = '#0b2447';
 export class Strip {
   constructor(canvas) { this.cv = canvas; this.c = canvas.getContext('2d'); this.o = null; this.key = ''; }
-  /** @param o { days, worlds: [world][day] of what `read` gives, two: [days of the first world, days of the second, up to where], pick, wish: day, temp: °C → text, rain: the word for the bars, dates: day → text, far: day → text } */
+  /** @param o { days, worlds: [world][day] of what `read` gives, two: [days of the first world, days of the second, up to where], pick, wish: day, temp: °C → text, fahrenheit: round numbers in that scale, rain: the word for the bars, dates: day → text, far: day → text } */
   set(o) { this.o = { ...this.o, ...o }; this.key = ''; }
   get box() { const w = this.cv.clientWidth, h = this.cv.clientHeight, s = w < 640; return { w, h, l: s ? 34 : 48, r: s ? 10 : 22, t: 20, b: 22, wet: Math.min(38, h * .26) }; }
   x(day) { const b = this.box; return b.l + day / this.o.days * (b.w - b.l - b.r); }
@@ -14,7 +14,7 @@ export class Strip {
     c.globalCompositeOperation = 'source-over'; c.font = '13px "Averia Sans"'; c.lineJoin = 'round';
     // the day of the wish
     if (o.wish != null) { c.fillStyle = '#ffe9e7'; c.fillRect(X(o.wish), top - 4, X(o.wish + 1) - X(o.wish), floor - top + 4); }
-    c.fillStyle = '#5b6b84'; c.textBaseline = 'middle'; c.textAlign = 'right'; const u = o.step ?? 5; for (let v = Math.ceil(lo / u) * u, k = 0; v <= hi; v += u) { const Y = y(v); if (Y < top + 4 || Y > low - 2) continue; if ((hi - lo) / u > (low - top) / 26 && Math.round(v / u) % 2) continue; c.fillText(o.temp(v), b.l - 8, Y); c.fillRect(b.l, Math.round(Y) - .5, b.w - b.l - b.r, .5); k++; } c.fillText(o.rain, b.l - (b.w < 640 ? 4 : 8), floor - 7);
+    c.fillStyle = '#5b6b84'; c.textBaseline = 'middle'; c.textAlign = 'right'; const [q, z] = o.fahrenheit ? [1.8, 32] : [1, 0], u = [5, 10, 20, 40].find(u => (low - top) / (hi - lo) * u / q >= 22) ?? 40; for (let v = Math.ceil((lo * q + z) / u) * u; v <= hi * q + z; v += u) { const Y = y((v - z) / q); if (Y < top + 4 || Y > low - 2) continue; c.fillText(o.temp((v - z) / q), b.l - 8, Y); c.fillRect(b.l, Math.round(Y) - .5, b.w - b.l - b.r, .5); } c.fillText(o.rain, b.l - (b.w < 640 ? 4 : 8), floor - 7);
     // the hundred worlds
     const line = L => { c.beginPath(); L.forEach((d, i) => i ? c.lineTo(X(i + .5), y(d.t)) : c.moveTo(X(.5), y(d.t))); c.stroke(); }; c.globalCompositeOperation = 'multiply'; c.lineWidth = 1; c.strokeStyle = 'rgba(11,36,71,.13)'; o.worlds.forEach(line);
     // rain and snow, then the two lines

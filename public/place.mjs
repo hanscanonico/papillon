@@ -23,3 +23,7 @@ export const WISHES = {
 };
 /** one word for a day */
 export function sky(x) { if (x.snow >= 1) return x.snow >= 8 ? 'heavysnow' : 'snow'; if (x.rain >= .25 && x.flakes > .3) return x.rain >= 1 && x.flakes <= .8 ? 'sleet' : x.flakes > .5 ? 'flakes' : 'drops'; if (x.rain >= 12) return 'downpour'; if (x.rain >= 1) return 'rain'; if (x.rain >= .25) return 'drops'; if (x.uw >= .97 && x.gust >= 60) return 'gale'; return x.cloud < .25 ? 'clear' : x.cloud < .62 ? 'clouds' : 'grey'; }
+/** how much each word weighs, and in which family */
+export const KIND = { clear: ['fair', 1.2], clouds: ['fair', .7], grey: ['fair', .4], drops: ['wet', .5], rain: ['wet', 1.4], downpour: ['wet', 3], flakes: ['white', .8], sleet: ['white', 1.5], snow: ['white', 3], heavysnow: ['white', 5], gale: ['wind', 3.4] };
+/** how unlike two words are: snow and a clear sky more than rain and heavy rain */
+export const unlike = (a, b) => KIND[a][0] === KIND[b][0] ? Math.abs(KIND[a][1] - KIND[b][1]) : KIND[a][1] + KIND[b][1];

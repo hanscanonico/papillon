@@ -27,7 +27,8 @@ services:
       start_interval: 2s
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     deploy: { resources: { limits: { memory: 900m } } }
-  # a hundred and one worlds before dawn: half an hour of eight processors, but only when nobody else wants them.
+  # a hundred and one worlds before dawn: half an hour of eight threads, but only when nobody else wants them.
+  # For its first month it also makes one old night a day, on four threads: this morning's culprit is looked for in the worlds of a month ago.
   # It starts again by itself when the site has been brought up to date, between two nights; a change of this very file cuts the night short, and it is then done again.
   night:
     image: node:24-alpine
@@ -46,6 +47,6 @@ services:
       - ${STATE:?folder of the nights}:/state
     networks: [tunnel]
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
-    deploy: { resources: { limits: { memory: 2500m } } }
+    deploy: { resources: { limits: { memory: 2500m, cpus: "8" } } }
 networks:
   tunnel: { external: true, name: websites_edge }

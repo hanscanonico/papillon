@@ -1,5 +1,5 @@
 // The page: a wish, a butterfly, and two worlds run on the visitor's own machine.
-import { Globe } from './globe.js'; import { Theatre } from './theatre.js'; import { Strip } from './strip.js'; import { print, stamp } from './print.js'; import { read, sky, WISHES } from './place.mjs';
+import { Globe } from './globe.js'; import { Theatre } from './theatre.js'; import { Strip } from './strip.js'; import { print, stamp } from './print.js'; import { read, sky, unlike, WISHES } from './place.mjs';
 const D = JSON.parse(document.getElementById('data').textContent), U = D.ui, fr = D.lang === 'fr', $ = id => document.getElementById(id), FR = 8, calm = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 620px), (max-width: 820px) and (orientation: portrait)'), thrift = !!navigator.connection?.saveData;
 const el = (t, o = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(o)) if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter(x => x != null)); return e; }, fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? ''), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; }, note = (e, o) => window.count?.(e, o);
@@ -33,7 +33,7 @@ function suggest() {
 function snug(s) { const c = getComputedStyle(s); ruler.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; s.style.width = Math.ceil(ruler.measureText(s.selectedOptions[0]?.textContent ?? '').width + 3) + 'px'; }
 const fitAll = () => { fitWhere(); snug(kind); snug(when); };
 function look() { S.linked = false; S.wished = true; kind.value = S.wish; when.value = S.when; snug(kind); snug(when); S.best = S.W ? worldsWith(S.wish, S.when) : []; S.at = 0; S.free = null; S.fly = S.best[0] ?? null; strip.set({ ...lines(), wish: S.when }); }
-const lines = () => ({ days: D.days, worlds: S.W ?? [], temp: c => deg(c), rain: U.sky.rain, step: US ? 5 / .9 : 5, dates: n => short(n), two: S.W ? [S.W[0], S.fly && !S.free ? S.W[S.fly] : null, D.days] : null });
+const lines = () => ({ days: D.days, worlds: S.W ?? [], temp: c => deg(c), rain: U.sky.rain, fahrenheit: US, dates: n => short(n), two: S.W ? [S.W[0], S.fly && !S.free ? S.W[S.fly] : null, D.days] : null });
 
 // ——— the panel ———
 const fly = () => S.free ?? D.flies[S.fly - 1], button = (t, f, c = '') => el('button', { type: 'button', className: c, textContent: t, onclick: f });
@@ -71,7 +71,7 @@ function endPanel(o) {
 }
 /** what the same wingbeat does elsewhere, from the machine's own two worlds */
 async function others(box) {
-  try { const d = S.when, C = (S.cities ??= {})[d] ??= await (await get(`/api/cities?d=${D.day}&n=${d}&l=${D.lang}`)).json(), A = th.dayA[d], B = th.dayB[d], L = C.map(c => { const u = c.usual, x = read(u, A, 4 * c.cell), y = read(u, B, 4 * c.cell), a = sky(x), b = sky(y), hard = { heavysnow: 5, snow: 3, sleet: 1.5, downpour: 3, rain: 1.4, drops: .5, gale: 3.4, clear: 1.2, clouds: .4, grey: .4 }; return { c, x, y, v: (a === b ? 0 : hard[a] + hard[b]) + Math.abs(x.t - y.t) / Math.max(1.5, u.sd) }; }).sort((p, q) => q.v - p.v), out = []; for (const x of L) { if (x.v < 1.5 || out.length === 3) break; if (sky(x.x) === sky(x.y) || Math.abs(x.c.lat - S.town.lat) + Math.abs(x.c.lon - S.town.lon) < 9 || out.some(o => o.c.cc === x.c.cc)) continue; out.push(x); }
+  try { const d = S.when, C = (S.cities ??= {})[d] ??= await (await get(`/api/cities?d=${D.day}&n=${d}&l=${D.lang}`)).json(), A = th.dayA[d], B = th.dayB[d], L = C.map(c => { const u = c.usual, x = read(u, A, 4 * c.cell), y = read(u, B, 4 * c.cell); return { c, x, y, v: unlike(sky(x), sky(y)) + Math.abs(x.t - y.t) / Math.max(1.5, u.sd) }; }).sort((p, q) => q.v - p.v), out = []; for (const x of L) { if (x.v < 1.5 || out.length === 3) break; if (sky(x.x) === sky(x.y) || Math.abs(x.c.lat - S.town.lat) + Math.abs(x.c.lon - S.town.lon) < 9 || out.some(o => o.c.cc === x.c.cc)) continue; out.push(x); }
     if (out.length) box.replaceChildren(P(esc(U.then), 'aside'), el('ul', {}, ...out.map(({ c, x, y }) => el('li', { innerHTML: fill(U.instead, { at: esc(cap(c.at.join(' '))), y: `<b class="red">${esc(U.sky[sky(y)])}</b>`, x: `<b class="blue">${esc(U.sky[sky(x)])}</b>` }) })))); } catch (e) { console.warn(e.message); }
 }
 
