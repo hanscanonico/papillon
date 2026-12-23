@@ -1,6 +1,6 @@
 #!/bin/sh
 # Once per machine: the timer that keeps the site up to date, then the first start.
-# Before it, $HOME/.local/share/papillon/climate must hold climate.bin and heights.bin (tools/climate-maps.mjs) and model.bin (tools/model-climate.mjs).
+# Before it, $HOME/.local/share/papillon/climate must hold climate.bin and heights.bin (tools/climate-maps.mjs) and habits.bin (tools/model-worlds.mjs, then tools/model-climate.mjs).
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 units="$HOME/.config/systemd/user"

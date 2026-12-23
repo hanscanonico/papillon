@@ -27,7 +27,7 @@ STATE=work/state node server/serve.mjs 8080
 tools/build.sh                      # the model, from Rust to public/air.wasm
 ```
 
-On a real machine the state folder also needs `climate/`: `climate.bin` and `heights.bin` from `tools/climate-maps.mjs`, `model.bin` from `tools/model-climate.mjs`. `host/setup` installs the site and the timer that keeps it up to date.
+On a real machine the state folder also needs `climate/`: `climate.bin` and `heights.bin` from `tools/climate-maps.mjs`, `habits.bin` from `tools/model-worlds.mjs`, then `tools/model-climate.mjs`. `host/setup` installs the site and the timer that keeps it up to date.
 
 ## Where things come from
 
