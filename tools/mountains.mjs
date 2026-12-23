@@ -1,0 +1,4 @@
+// Makes public/ground.bin, the ground as the model sees it: node tools/mountains.mjs [day]
+import fs from 'node:fs'; import { Air } from '../public/air.mjs'; import { day } from '../server/gfs.mjs'; import { mountains } from '../server/begin.mjs'; import { packGround } from '../server/morning.mjs';
+const a = await Air.open(fs.readFileSync(new URL('../public/air.wasm', import.meta.url))), D = await day(process.argv[2] ?? '2026-12-22', { want: { anl: ['HGT:surface'], f000: ['LAND:surface'] } }), M = mountains(a, D); fs.writeFileSync(new URL('../public/ground.bin', import.meta.url), packGround(a, M));
+const top = M.high.reduce((s, h, i) => h > M.high[s] ? i : s, 0); console.log('highest square', M.high[top].toFixed(0), 'm at', a.lat[Math.floor(top / a.nlon)].toFixed(1), (top % a.nlon * 360 / a.nlon).toFixed(1), 'lowest', Math.min(...M.high).toFixed(0), 'm; land', (M.land.reduce((s, v) => s + v) / M.land.length * 100).toFixed(1), '% of squares');

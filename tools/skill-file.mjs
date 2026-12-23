@@ -1,0 +1,4 @@
+// What tools/skill.mjs prints, as the small file that the page draws: node tools/skill-file.mjs <skill.txt> <first day> <last day> > server/skill.json
+import fs from 'node:fs'; const [src, from, to] = process.argv.slice(2), text = fs.readFileSync(src, 'utf8'), starts = +/^(\d+) forecasts/m.exec(text)[1];
+const days = [...text.matchAll(/^day +(\d+) +N +(\d+) \/ +(\d+) \/ +(\d+)/gm)].filter(m => +m[1] > 0).map(m => ({ model: +m[2], same: +m[3], usual: +m[4] })), say = (lang, d, year) => new Intl.DateTimeFormat(lang, { month: 'long', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(d)), short = from.slice(0, 4) === to.slice(0, 4);
+if (days.length < 5) throw new Error('not enough days'); console.log(JSON.stringify({ starts, from: say('fr', from, !short), to: say('fr', to, true), from_en: say('en', from, !short), to_en: say('en', to, true), days }));

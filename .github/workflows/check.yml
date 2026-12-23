@@ -1,0 +1,36 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: node --test tests/unit.test.mjs
+  page: # lets a butterfly go in a real browser, which must find exactly the weather that the server found
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { browser: [chromium, firefox] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm install --no-save --prefix /tmp/pw playwright-core@1.66.1 && node /tmp/pw/node_modules/playwright-core/cli.js install --with-deps ${{ matrix.browser }}
+      - run: sudo apt-get install -y --no-install-recommends xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libgl1-mesa-dri libgbm1
+        if: matrix.browser == 'firefox' # it only draws on a screen, here a pretended one, with the processor for want of a graphics card
+      - run: ${{ matrix.browser == 'firefox' && 'xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX"' || '' }} node tests/page.mjs ${{ matrix.browser }}
+        env: { PLAYWRIGHT_CORE: /tmp/pw/node_modules/playwright-core, SCREEN: "${{ matrix.browser == 'firefox' && '1' || '' }}", LIBGL_ALWAYS_SOFTWARE: "1" }
+  model: # public/air.wasm must be what model/ gives
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: cd model && rustup show && CARGO_BIN=$(dirname $(rustup which cargo)) ../tools/build.sh
+      - run: git diff --exit-code --stat public/air.wasm

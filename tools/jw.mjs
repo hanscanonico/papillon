@@ -1,0 +1,12 @@
+// The test of Jablonowski and Williamson (2006): a balanced planet must stay as it is; a push of 1 m/s must grow into a storm.
+import fs from 'node:fs'; import { Air } from '../public/air.mjs';
+const code = fs.readFileSync(process.argv[2] ?? new URL('../public/air.wasm', import.meta.url)), a = await Air.open(code), { x, L, S, nlat, nlon } = a, rad = Math.PI / 180, R = 287.04, g = 9.80665, A = 6.371e6, O = 7.292e-5, u0 = 35;
+const shape = (p, c) => [(-2 * Math.sin(p) ** 6 * (Math.cos(p) ** 2 + 1 / 3) + 10 / 63), (1.6 * Math.cos(p) ** 3 * (Math.sin(p) ** 2 + 2 / 3) - Math.PI / 4) * A * O];
+function planet(push) {
+  const G = a.grid; for (let j = 0; j < nlat; j++) { const p = a.lat[j] * rad, [s1, s2] = shape(p), cs = Math.cos((1 - .252) * Math.PI / 2) ** 1.5; for (let i = 0; i < nlon; i++) G[j * nlon + i] = u0 * cs * (s1 * u0 * cs + s2); } x.absorb_ground();
+  for (let k = 0; k < L; k++) { const e = a.sigma[k], ev = (e - .252) * Math.PI / 2, c = Math.cos(ev); let T0 = 288 * e ** (R * .005 / g); if (e < .2) T0 += 4.8e5 * (.2 - e) ** 5;
+    for (let j = 0; j < nlat; j++) { const p = a.lat[j] * rad, [s1, s2] = shape(p), T = T0 + .75 * e * Math.PI * u0 / R * Math.sin(ev) * Math.sqrt(c) * (s1 * 2 * u0 * c ** 1.5 + s2), u = u0 * c ** 1.5 * Math.sin(2 * p) ** 2; for (let i = 0; i < nlon; i++) { const l = i * 360 / nlon * rad, r = Math.acos(Math.min(1, Math.sin(40 * rad) * Math.sin(p) + Math.cos(40 * rad) * Math.cos(p) * Math.cos(l - 20 * rad))), q = j * nlon + i; G[k * S + q] = u + push * Math.exp(-((r * 10) ** 2)); G[(L + k) * S + q] = 0; G[(2 * L + k) * S + q] = T; G[(3 * L + k) * S + q] = 0; } } }
+  G.fill(0, 4 * L * S); x.absorb();
+}
+const dt = +(process.argv[3] ?? 900), days = +(process.argv[4] ?? 10); x.set(0, dt); x.set(3, 0); x.set(4, 1);
+for (const push of [0, 1]) { planet(push); x.start(); const t0 = performance.now(); let line = push ? 'pushed :' : 'at rest:'; for (let d = 1; d <= days; d++) { x.step(86400 / dt - (d === 1 ? 1 : 0)); const ps = a.report(2); let lo = 1e9, hi = 0, w = 0; for (let i = 0; i < S; i++) { lo = Math.min(lo, ps[i]); hi = Math.max(hi, ps[i]); w = Math.max(w, Math.hypot(a.report(4)[i], a.report(5)[i])); } line += ` ${d}: ${lo.toFixed(1)}–${hi.toFixed(1)} (${w.toFixed(0)})`; if (!(lo > 0)) break; } console.log(line, '\n  ', ((performance.now() - t0) / days / 86400 * dt).toFixed(1), 'ms a step,', ((performance.now() - t0) / days / 1000).toFixed(2), 's a day, mass', x.mass().toFixed(7)); }

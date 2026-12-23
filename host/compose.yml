@@ -1,0 +1,51 @@
+# Papillon at home: one container, on a computer in a house. Nothing opens a port to the internet: visitors come through
+# the Cloudflare tunnel of the "websites" repository, whose network this container joins under the name "papillon".
+name: papillon
+services:
+  web:
+    image: node:24-alpine
+    command: node --max-old-space-size=500 server/serve.mjs 8080
+    working_dir: /papillon
+    init: true
+    restart: unless-stopped
+    user: "${RUN_AS:-1000:1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment: { STATE: /state, NODE_ENV: production }
+    volumes:
+      - ..:/papillon:ro
+      - ${STATE:?folder of the nights}:/state
+    networks: { tunnel: { aliases: [papillon] } }
+    ports: ["127.0.0.1:8160:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    deploy: { resources: { limits: { memory: 900m } } }
+  # a hundred and one worlds before dawn: half an hour of eight processors, but only when nobody else wants them.
+  # It starts again by itself when the site has been brought up to date, between two nights; a change of this very file cuts the night short, and it is then done again.
+  night:
+    image: node:24-alpine
+    command: node server/nightly.mjs
+    working_dir: /papillon
+    init: true
+    restart: unless-stopped
+    user: "${RUN_AS:-1000:1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpu_shares: 64
+    environment: { STATE: /state, NODE_ENV: production, WORLDS: "100", THREADS: "8" }
+    volumes:
+      - ..:/papillon:ro
+      - ${STATE:?folder of the nights}:/state
+    networks: [tunnel]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    deploy: { resources: { limits: { memory: 2500m } } }
+networks:
+  tunnel: { external: true, name: websites_edge }

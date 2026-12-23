@@ -1,0 +1,34 @@
+#!/bin/sh
+# Brings this machine up to date with the main branch; a timer calls it every two minutes. "host/update --now" also starts the site.
+# The nightly work sees the new version by itself when it is idle. Last night's worlds stay with the version of the model that made them.
+set -eu
+cd "$(dirname "$0")/.."
+export STATE="${STATE:-$HOME/.local/share/papillon}" RUN_AS="$(id -u):$(id -g)"
+mkdir -p "$STATE/days" "$STATE/climate"
+exec 9>"$STATE/update.lock"
+flock -n 9 || exit 0
+
+git fetch -q origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  git merge -q --ff-only origin/main
+  rm -f .git/failed
+  echo "now at $(git log -1 --format='%h %s')"
+  exec ./host/update "$@" # this file may have changed too
+fi
+# a version is noted once it is up: a failed start is tried again twenty minutes later
+if [ "${1:-}" != "--now" ]; then
+  [ "$(cat .git/up 2>/dev/null)" != "$(git rev-parse HEAD)" ] || exit 0
+  [ -z "$(find .git/failed -mmin -20 2>/dev/null)" ] || exit 0
+fi
+
+compose() { docker compose -f host/compose.yml "$@"; }
+if compose up -d --remove-orphans && compose restart web && compose up -d --wait --wait-timeout 120 && curl -fsS -o /dev/null http://127.0.0.1:8160/api/health; then
+  rm -f .git/failed
+  git rev-parse HEAD > .git/up
+  echo "the site is up"
+else
+  rm -f .git/up
+  touch .git/failed
+  echo "the site did not start"
+  exit 1
+fi
