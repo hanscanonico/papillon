@@ -27,8 +27,8 @@ services:
       start_interval: 2s
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     deploy: { resources: { limits: { memory: 900m } } }
-  # a hundred and one worlds before dawn: half an hour of eight threads, but only when nobody else wants them.
-  # For its first month it also makes one old night a day, on four threads: this morning's culprit is looked for in the worlds of a month ago.
+  # a hundred and one worlds each morning: over an hour on two processors, only when nobody else wants them, and never in the hours that belong to other work on this computer (server/calm.mjs).
+  # For its first month it also makes one old night a day: this morning's culprit is looked for in the worlds of a month ago.
   # It starts again by itself when the site has been brought up to date, between two nights; a change of this very file cuts the night short, and it is then done again.
   night:
     image: node:24-alpine
@@ -41,12 +41,14 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     cpu_shares: 64
-    environment: { STATE: /state, NODE_ENV: production, WORLDS: "100", THREADS: "8" }
+    oom_score_adj: 1000 # the first to go when memory runs out
+    memswap_limit: 2000m
+    environment: { STATE: /state, NODE_ENV: production, TZ: Europe/Paris, WORLDS: "100", THREADS: "2", LONG: "100", QUIET: "03:55-06:45,11:25-12:45" }
     volumes:
       - ..:/papillon:ro
       - ${STATE:?folder of the nights}:/state
     networks: [tunnel]
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
-    deploy: { resources: { limits: { memory: 2500m, cpus: "8" } } }
+    deploy: { resources: { limits: { memory: 2000m, cpus: "2" } } }
 networks:
   tunnel: { external: true, name: websites_edge }
