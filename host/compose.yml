@@ -27,7 +27,7 @@ services:
       start_interval: 2s
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     deploy: { resources: { limits: { memory: 900m } } }
-  # a hundred and one worlds each morning: over an hour on two processors, only when nobody else wants them, and never in the hours that belong to other work on this computer (server/calm.mjs).
+  # a hundred and one worlds each morning: under an hour on two processors (eight threads take two thirds of that, they wait for memory), only when nobody else wants them, and never in the hours that belong to other work on this computer (server/calm.mjs).
   # For its first month it also makes one old night a day: this morning's culprit is looked for in the worlds of a month ago.
   # It starts again by itself when the site has been brought up to date, between two nights; a change of this very file cuts the night short, and it is then done again.
   night:
